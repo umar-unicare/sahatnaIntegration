@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost:1433;databaseName=testdb;encrypt=false;trustServerCertificate=true
+    username: springuser
+    password: Spring@123
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.SQLServerDialect
+
+  batch:
+    jdbc:
+      initialize-schema: always
+      # Use the JDBC-scoped schema property (replacement for deprecated spring.batch.schema)
+      schema: classpath:org/springframework/batch/core/schema-sqlserver.sql
+
+logging:
+  file:
+    name: D:/sahatna/logs/sahatna-batch.log   # single log file (no rotation)
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.unicare.sahatnaintegration: DEBUG
+
+sahatna:
+  base-url: https://ietest.doh.gov.ae/DOHInt/SAHATNA/integration/api
+  facility-id: YOUR_FACILITY_ID
+  api-key: YOUR_API_KEY

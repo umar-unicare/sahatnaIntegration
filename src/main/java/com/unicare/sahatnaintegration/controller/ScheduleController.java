@@ -25,6 +25,7 @@ public class ScheduleController {
         if (schedule.getId() == null) {
             schedule.setId(UUID.randomUUID());
         }
+
         return scheduleRepository.save(schedule);
     }
 }

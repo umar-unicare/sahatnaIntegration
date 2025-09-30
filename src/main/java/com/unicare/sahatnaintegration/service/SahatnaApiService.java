@@ -1,10 +1,14 @@
 package com.unicare.sahatnaintegration.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import java.time.Duration;
+
+@Slf4j
 @Service
 public class SahatnaApiService {
 
@@ -19,31 +23,61 @@ public class SahatnaApiService {
     @Value("${sahatna.api-key}")
     private String apiKey;
 
-    public SahatnaApiService(WebClient webClient) {
-        this.webClient = webClient;
+    public SahatnaApiService(WebClient.Builder webClientBuilder) {
+        this.webClient = webClientBuilder.build();
     }
 
     public String sendSchedule(String requestBodyJson) {
-        return webClient.post()
-                .uri(baseUrl + "/schedules")
-                .header("Content-Type", "application/json")
-                .header("Facility-id", facilityId)
-                .header("x-api-key", apiKey)
-                .bodyValue(requestBodyJson)
-                .retrieve()
-                .bodyToMono(String.class)
-                .block();  // synchronous call
+        try {
+            log.debug("Sending schedule payload: {}", requestBodyJson);
+            return webClient.post()
+                    .uri(baseUrl + "/schedules")
+                    .header("Content-Type", "application/json")
+                    .header("FacilityId", facilityId)
+                    .header("x-api-key", apiKey)
+                    .bodyValue(requestBodyJson)
+                    .retrieve()
+                    .onStatus(
+                            status -> status.is4xxClientError() || status.is5xxServerError(),
+                            response -> response.bodyToMono(String.class)
+                                    .map(body -> new RuntimeException(
+                                            "Error from Sahatna API (" + response.statusCode() + "): " + body))
+                    )
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(30))
+                    .block();
+        } catch (WebClientResponseException e) {
+            throw new RuntimeException(
+                    "Sahatna API call failed with status " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
+        } catch (Exception e) {
+            throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+        }
     }
 
     public String createSlot(String requestBodyJson) {
-        return webClient.post()
-                .uri(baseUrl + "/slots")
-                .header("Content-Type", "application/json")
-                .header("Facility-id", facilityId)
-                .header("x-api-key", apiKey)
-                .bodyValue(requestBodyJson)
-                .retrieve()
-                .bodyToMono(String.class)
-                .block();
+        try {
+            log.debug("Sending slot payload: {}", requestBodyJson);
+            return webClient.post()
+                    .uri(baseUrl + "/slots")
+                    .header("Content-Type", "application/json")
+                    .header("FacilityId", facilityId)
+                    .header("x-api-key", apiKey)
+                    .bodyValue(requestBodyJson)
+                    .retrieve()
+                    .onStatus(
+                            status -> status.is4xxClientError() || status.is5xxServerError(),
+                            response -> response.bodyToMono(String.class)
+                                    .map(body -> new RuntimeException(
+                                            "Error from Sahatna API (" + response.statusCode() + "): " + body))
+                    )
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(30))
+                    .block();
+        } catch (WebClientResponseException e) {
+            throw new RuntimeException(
+                    "Sahatna API call failed with status " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
+        } catch (Exception e) {
+            throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+        }
     }
 }

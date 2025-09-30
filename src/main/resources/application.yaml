@@ -2,8 +2,10 @@ server:
   port: 8080
 
 spring:
+  main:
+    web-application-type: none
   datasource:
-    url: jdbc:sqlserver://localhost:1433;databaseName=testdb;encrypt=false;trustServerCertificate=true
+    url: jdbc:sqlserver://localhost:1433;databaseName=MAXCAREDB;encrypt=false;trustServerCertificate=true
     username: springuser
     password: Spring@123
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
@@ -35,5 +37,7 @@ logging:
 
 sahatna:
   base-url: https://ietest.doh.gov.ae/DOHInt/SAHATNA/integration/api
-  facility-id: YOUR_FACILITY_ID
-  api-key: YOUR_API_KEY
+  facility-id: MF2132
+  api-key: eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOiJERkQtU1VQRVItQVBQIiwic3ViIjoiTUYyMTMyIiwiYXVkIjoiLTAuMDg4NzUxMTk3MDg3ODk4NjEiLCJpYXQiOjE3MzM3Mjk3NjUsImV4cCI6MTc5Njc3NDQwMH0.CiYFdwE2KyR593UNv-p3kxi2jSRWaoGypifevL9TfgF18ZX7RXVBk1jhl5mccePSC4iqK_kto97L-5-VZZjk5V2El_gudtlY_pMW8kHTNtZSvKim0pgqrRFgzswDN0S7gCKYNdC5mMkJvgW8ttEEdnwMVTKTlQZFMe7UV7JaMVZ53tuW_mRG3zAh5ahZRJs6u1DKM_S7DtWC93NXlf4hp-HSly3fnrsmgh4rt3SArMtp7GuxJpA8oXYt76sMdQQ5L5KXyoX49Zlxyj-eCyb0WpGAY-0TSrXyI-JkDptEet_ERf0lzUOofTBkWKS5_DO4P1eXLzwG-zCtxDOJAxMsVA
+
+

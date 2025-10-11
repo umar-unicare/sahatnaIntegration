@@ -5,76 +5,110 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Entity
-@Table(name = "slots")
+@Table(name = "Tbl_DoctorSlots", schema = "dbo")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Slot {
 
     @Id
+    @EqualsAndHashCode.Include
+    @Column(name = "SlotId")
     private UUID id;
 
-    private UUID requestId;
+    @Column(name = "DoctorId")
+    private Integer doctorId;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    private List<Integer> serviceType;  // e.g., [1,2]
+    @Column(name = "DoctorName")
+    private String doctorName;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    private List<String> specialty;     // e.g., ["SPC-101"]
+    @Column(name = "CenterId")
+    private Integer centerId;
 
-    private int appointmentType;
+    @Column(name = "Fld_AppDate")
+    private LocalDate appointmentDate;
 
-    @ManyToOne
-    @JoinColumn(name = "schedule_id")
-    private Schedule schedule;
+    @Column(name = "ShiftName")
+    private String shiftName;
 
+    @Column(name = "SlotNumber")
+    private Integer slotNumber;
+
+    @Column(name = "SlotDurationInMinutes")
+    private Integer slotDuration;
+
+    @Column(name = "Planning_Start")
+    private String slotStartTime;
+
+    @Column(name = "Planning_End")
+    private String slotEndTime;
+
+    @Column(name = "CreatedOn")
+    private LocalDateTime createdOn;
+
+    @Column(name = "ServiceType")
+    private String serviceType;
+
+    @Column(name = "Speciality")
+    private String speciality;
+
+    @Column(name = "AppointmentType")
+    private String appointmentType;
+
+    @Column(name = "Status")
     private String status;
-    private OffsetDateTime startTime;
-    private OffsetDateTime endTime;
 
-    @Column(length = 500)
+    @Column(name = "Comment")
     private String comment;
+
+    @Column(name = "Fld_appID")
+    private String appId;
+
+    @Column(name = "Tbl_Name")
+    private String tableName;
+
+    @Transient
+    private Schedule schedule; // Don't join DB, just for API mapping
 
     public String toJson() {
         try {
             ObjectMapper mapper = new ObjectMapper();
 
             Map<String, Object> dataItem = new HashMap<>();
+
+            // ✅ Convert LocalDateTime to OffsetDateTime (adding timezone offset)
+            String newStart = slotStartTime != null
+                    ? slotStartTime.toString()
+                    : null;
+            String newEnd = slotEndTime != null
+                    ? slotEndTime.toString()
+                    : null;
+
             dataItem.put("id", this.id != null ? this.id.toString() : UUID.randomUUID().toString());
-            dataItem.put("serviceType", List.of(1));
-            dataItem.put("specialty", List.of("General Practitioner"));
+            dataItem.put("serviceType", List.of(this.serviceType != null ? this.serviceType : "1"));
+            dataItem.put("specialty", List.of(this.speciality != null ? this.speciality : "General Practitioner"));
             dataItem.put("appointmentType", this.appointmentType);
-
-            // Use scheduleCode instead of UUID
-          //  dataItem.put("schedule", this.schedule != null ? this.schedule.getScheduleCode() : null);
-            dataItem.put("schedule","albustan-01");
-
+            dataItem.put("schedule", this.schedule != null ? this.schedule.getProvider() + "-" + this.schedule.getPractitioner() : null);
             dataItem.put("status", this.status);
-
-            // Format OffsetDateTime with zone +04:00
-            DateTimeFormatter formatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
-            dataItem.put("start", this.startTime != null ? this.startTime.format(formatter) : null);
-            dataItem.put("end", this.endTime != null ? this.endTime.format(formatter) : null);
-
-            dataItem.put("comment", "Assessments should be performed before requesting appointments in this slot.This request is sent from Java Application");
+            dataItem.put("start", newStart); // ✅ No extra quotes
+            dataItem.put("end", newEnd);     // ✅ No extra quotes
+            dataItem.put("comment", this.comment != null ? this.comment : "Java App Slot Upload");
 
             Map<String, Object> root = new HashMap<>();
-            root.put("requestId", this.requestId != null ? this.requestId.toString() : UUID.randomUUID().toString());
+            root.put("requestId", UUID.randomUUID().toString());
             root.put("data", List.of(dataItem));
 
-            return mapper.writeValueAsString(root);
+            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(root);
+
         } catch (JsonProcessingException e) {
-            throw new RuntimeException("JSON serialization failed for Slot", e);
+            throw new RuntimeException("Error converting Slot to API JSON", e);
         }
     }
 

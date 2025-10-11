@@ -34,7 +34,7 @@ public class BatchJobConfig {
     private final SlotRepository slotRepository;
     private final SahatnaApiService sahatnaApiService;
 
-    // === Schedule Components ===
+    // === Schedule Step ===
     @Bean
     public RepositoryItemReader<Schedule> scheduleReader() {
         RepositoryItemReader<Schedule> reader = new RepositoryItemReader<>();
@@ -46,30 +46,26 @@ public class BatchJobConfig {
     }
 
     @Bean
-    public ItemProcessor<Schedule, Void> scheduleProcessor() {
+    public ItemProcessor<Schedule, Schedule> scheduleProcessor() {
         return schedule -> {
-            log.info("Processing schedule ID: {}", schedule.getId());
-            // Force load collections to avoid lazy init
-            if (schedule.getServiceType() != null) {
-                schedule.getServiceType().size();
-            }
-            if (schedule.getSpecialty() != null) {
-                schedule.getSpecialty().size();
-            }
-            log.debug("Sending payload to /schedules: {}", schedule.toJson());
-            String response = sahatnaApiService.sendSchedule(schedule.toJson());
-            log.info("✅ Success for Schedule ID {}: {}", schedule.getId(), response);
-            return null;
+            log.info("Processing Schedule ID: {}", schedule.getId());
+            return schedule;
         };
     }
 
     @Bean
-    public ItemWriter<Void> noOpWriter() {
-        return items -> {};  // No-op
+    public ItemWriter<Schedule> scheduleWriter() {
+        return schedules -> {
+            for (Schedule schedule : schedules) {
+                log.info("Sending Schedule ID {} to API", schedule.getId());
+                String response = sahatnaApiService.sendSchedule(schedule.toJson());
+                log.info("✅ API Response: {}", response);
+            }
+        };
     }
 
     @Bean
-    public SkipListener<Schedule, Void> scheduleSkipListener() {
+    public SkipListener<Schedule, Schedule> scheduleSkipListener() {
         return new SkipListener<>() {
             @Override
             public void onSkipInProcess(Schedule item, Throwable t) {
@@ -81,10 +77,10 @@ public class BatchJobConfig {
     @Bean
     public Step scheduleStep(JobRepository jobRepository, PlatformTransactionManager transactionManager) {
         return new StepBuilder("scheduleStep", jobRepository)
-                .<Schedule, Void>chunk(1, transactionManager)  // One-at-a-time for API limit
+                .<Schedule, Schedule>chunk(1, transactionManager)
                 .reader(scheduleReader())
                 .processor(scheduleProcessor())
-                .writer(noOpWriter())
+                .writer(scheduleWriter())
                 .faultTolerant()
                 .retry(Exception.class)
                 .retryLimit(3)
@@ -94,7 +90,7 @@ public class BatchJobConfig {
                 .build();
     }
 
-    // === Slot Components ===
+    // === Slot Step ===
     @Bean
     public RepositoryItemReader<Slot> slotReader() {
         RepositoryItemReader<Slot> reader = new RepositoryItemReader<>();
@@ -106,25 +102,29 @@ public class BatchJobConfig {
     }
 
     @Bean
-    public ItemProcessor<Slot, Void> slotProcessor() {
+    public ItemProcessor<Slot, Slot> slotProcessor() {
         return slot -> {
-            log.info("Processing slot ID: {}", slot.getId());
-            // Force load collections
-            if (slot.getServiceType() != null) {
-                slot.getServiceType().size();
-            }
-            if (slot.getSpecialty() != null) {
-                slot.getSpecialty().size();
-            }
-            log.debug("Sending payload to /slots: {}", slot.toJson());
-            String response = sahatnaApiService.createSlot(slot.toJson());
-            log.info("✅ Success for Slot ID {}: {}", slot.getId(), response);
-            return null;
+            log.info("Processing Slot ID: {}", slot.getId());
+            return slot;
         };
     }
 
     @Bean
-    public SkipListener<Slot, Void> slotSkipListener() {
+    public ItemWriter<Slot> slotWriter() {
+        return slots -> {
+            for (Slot slot : slots) {  try {
+                String response = sahatnaApiService.createSlot(slot.toJson());
+                log.info("✅ API Response: {}", response);
+            } catch (Exception e) {
+                log.error("Failed API call for slot {}", slot.getId(), e);
+                throw e; // let Spring Batch handle retry if needed
+            }
+            }
+        };
+    }
+
+    @Bean
+    public SkipListener<Slot, Slot> slotSkipListener() {
         return new SkipListener<>() {
             @Override
             public void onSkipInProcess(Slot item, Throwable t) {
@@ -136,20 +136,18 @@ public class BatchJobConfig {
     @Bean
     public Step slotStep(JobRepository jobRepository, PlatformTransactionManager transactionManager) {
         return new StepBuilder("slotStep", jobRepository)
-                .<Slot, Void>chunk(100, transactionManager)
+                .<Slot, Slot>chunk(100, transactionManager) // Input/Output types
                 .reader(slotReader())
                 .processor(slotProcessor())
-                .writer(noOpWriter())
+                .writer(slotWriter())
                 .faultTolerant()
                 .retry(Exception.class)
                 .retryLimit(3)
                 .skip(Exception.class)
                 .skipLimit(Integer.MAX_VALUE)
                 .listener(slotSkipListener())
-                .build();
+                .build(); // <-- important: call build() to return Step
     }
-
-    // === Job ===
     @Bean
     public Job sahatnaJob(JobRepository jobRepository, Step scheduleStep, Step slotStep) {
         return new JobBuilder("sahatnaJob", jobRepository)

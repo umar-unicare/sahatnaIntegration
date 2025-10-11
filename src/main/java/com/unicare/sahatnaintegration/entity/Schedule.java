@@ -1,81 +1,3 @@
-//package com.unicare.sahatnaintegration.entity;
-//
-//import com.fasterxml.jackson.core.JsonProcessingException;
-//import com.fasterxml.jackson.databind.ObjectMapper;
-//import jakarta.persistence.*;
-//import lombok.Data;
-//import org.springframework.data.domain.Persistable;
-//
-//import java.util.Collections;
-//import java.util.HashMap;
-//import java.util.List;
-//import java.util.Map;
-//import java.util.UUID;
-//
-//@Data
-//@Entity
-//@Table(name = "schedules")
-//public class Schedule implements Persistable<UUID> {
-//
-//    @Id
-//    private UUID id;
-//
-//    private String requestId;
-//    private boolean active;
-//    private String provider;
-//    private String practitioner;
-//    private String planningStart;
-//    private String planningEnd;
-//
-//    @ElementCollection(fetch = FetchType.EAGER)
-//    private List<Integer> serviceType;  // e.g., [1]
-//
-//    @ElementCollection(fetch = FetchType.EAGER)
-//    private List<String> specialty;     // e.g., ["General Practitioner"]
-//
-//    @Transient
-//    private boolean isNew = true;
-//
-//    @Override
-//    public UUID getId() {
-//        return id;
-//    }
-//
-//    @Override
-//    public boolean isNew() {
-//        return isNew;
-//    }
-//
-//    @PrePersist
-//    @PostLoad
-//    protected void markNotNew() {
-//        this.isNew = false;
-//    }
-//
-//    public String toJson() {
-//        try {
-//            ObjectMapper mapper = new ObjectMapper();
-//
-//            Map<String, Object> dataItem = new HashMap<>();
-//            dataItem.put("id", "albustan-01");
-//            dataItem.put("active", "true");
-//            dataItem.put("serviceType", this.serviceType != null ? this.serviceType : Collections.emptyList());
-//           // dataItem.put("specialty", this.specialty != null ? this.specialty : Collections.emptyList());
-//            dataItem.put("speciality","[1]");
-//            dataItem.put("provider", this.provider);
-//            dataItem.put("practitioner",this.practitioner);
-//            dataItem.put("planningHorizon", Map.of("start", this.planningStart, "end", this.planningEnd));
-//
-//            Map<String, Object> root = new HashMap<>();
-//            root.put("requestId", this.requestId != null ? this.requestId : UUID.randomUUID().toString());
-//            root.put("data", List.of(dataItem));  // Single item for API limit
-//
-//            return mapper.writeValueAsString(root);
-//        } catch (JsonProcessingException e) {
-//            throw new RuntimeException("Error converting Schedule to API JSON", e);
-//        }
-//    }
-//}
 package com.unicare.sahatnaintegration.entity;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -84,32 +6,51 @@ import jakarta.persistence.*;
 import lombok.Data;
 import org.springframework.data.domain.Persistable;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Data
 @Entity
-@Table(name = "schedules")
+@Table(name = "Tbl_DoctorSchedule", schema = "dbo")
 public class Schedule implements Persistable<UUID> {
 
     @Id
+    @Column(name = "ScheduleId")
     private UUID id;
 
-    private String requestId;
-    private boolean active;
+    @Column(name = "DoctorId")
+    private Integer doctorId;
+
+    @Column(name = "CenterId")
+    private Integer centerId;
+
+    @Column(name = "Active")
+    private Boolean active;
+
+    @Column(name = "ServiceType")
+    private String serviceType;
+
+    @Column(name = "Speciality")
+    private String speciality;
+
+    @Column(name = "Provider")
     private String provider;
+
+    @Column(name = "Practitioner")
     private String practitioner;
-    private String planningStart;
-    private String planningEnd;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    private List<Integer> serviceType;  // e.g., [1]
+    @Column(name = "ScheduleDate")
+    private LocalDate scheduleDate;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    private List<String> specialty;     // e.g., ["General Practitioner"]
+    @Column(name = "Planning_Start")
+    private String scheduleStartTime;
+
+    @Column(name = "Planning_End")
+    private String scheduleEndTime;
+
+    @Column(name = "CreatedOn")
+    private LocalDateTime createdOn;
 
     @Transient
     private boolean isNew = true;
@@ -130,30 +71,42 @@ public class Schedule implements Persistable<UUID> {
         this.isNew = false;
     }
 
+    // Convert to Sahatna API JSON
+// Convert to Sahatna API JSON
     public String toJson() {
         try {
             ObjectMapper mapper = new ObjectMapper();
 
             Map<String, Object> dataItem = new HashMap<>();
-            dataItem.put("id", "albustan-01");  // you can change this dynamically
-            dataItem.put("active", this.active); // boolean, not string
-            dataItem.put("serviceType", List.of(1));
-            dataItem.put("specialty", List.of("General Practitioner"));
-            dataItem.put("provider", this.provider);
+
+            // ✅ Use OffsetDateTime to include timezone correctly
+            String newStart = scheduleStartTime != null
+                    ? scheduleStartTime.toString()
+                    : null;
+            String newEnd = scheduleEndTime != null
+                    ? scheduleEndTime.toString()
+                    : null;
+
+            dataItem.put("id", this.provider + "-" + this.practitioner);
+            dataItem.put("active", this.active != null ? this.active : true);
+            dataItem.put("serviceType", List.of(this.serviceType != null ? this.serviceType : "1"));
+            dataItem.put("specialty", List.of(this.speciality != null ? this.speciality : "General Practitioner"));
+            dataItem.put("provider", "MF2132");
             dataItem.put("practitioner", this.practitioner);
             dataItem.put("planningHorizon", Map.of(
-                    "start", this.planningStart,
-                    "end", this.planningEnd
+                    "start", newStart,
+                    "end", newEnd
             ));
 
             Map<String, Object> root = new HashMap<>();
-            root.put("requestId",
-                    this.requestId != null ? this.requestId : UUID.randomUUID().toString());
-            root.put("data", List.of(dataItem));  // Single item for API
+            root.put("requestId", UUID.randomUUID().toString());
+            root.put("data", List.of(dataItem));
 
             return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(root);
+
         } catch (JsonProcessingException e) {
             throw new RuntimeException("Error converting Schedule to API JSON", e);
         }
     }
+
 }

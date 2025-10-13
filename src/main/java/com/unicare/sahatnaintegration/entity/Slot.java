@@ -74,8 +74,20 @@ public class Slot {
     @Column(name = "Tbl_Name")
     private String tableName;
 
-    @Transient
-    private Schedule schedule; // Don't join DB, just for API mapping
+    @Column(name = "ScheduleId")
+    private String schedule;
+
+    @Column(name = "ApiRequestId")
+    private String apiRequestId;
+
+    @Column(name = "ApiTimestamp")
+    private String apiTimestamp;
+
+    @Column(name = "ApiStatus")
+    private String apiStatus;
+
+    @Column(name = "ApiError")
+    private String apiError;
 
     public String toJson() {
         try {
@@ -92,10 +104,10 @@ public class Slot {
                     : null;
 
             dataItem.put("id", this.id != null ? this.id.toString() : UUID.randomUUID().toString());
-            dataItem.put("serviceType", List.of(this.serviceType != null ? this.serviceType : "1"));
-            dataItem.put("specialty", List.of(this.speciality != null ? this.speciality : "General Practitioner"));
-            dataItem.put("appointmentType", this.appointmentType);
-            dataItem.put("schedule", this.schedule != null ? this.schedule.getProvider() + "-" + this.schedule.getPractitioner() : null);
+            dataItem.put("serviceType", List.of("1"));
+            dataItem.put("specialty", List.of("General Practitioner"));
+            dataItem.put("appointmentType", "1");
+            dataItem.put("schedule", this.schedule != null ? this.schedule : null);
             dataItem.put("status", this.status);
             dataItem.put("start", newStart); // ✅ No extra quotes
             dataItem.put("end", newEnd);     // ✅ No extra quotes

@@ -50,7 +50,11 @@ public class SahatnaApiService {
             throw new RuntimeException(
                     "Sahatna API call failed with status " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
         } catch (Exception e) {
-            throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+            if (e.getMessage() != null && e.getMessage().startsWith("Error from Sahatna API")) {
+                throw e; // Rethrow the original exception to preserve the message and body
+            } else {
+                throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+            }
         }
     }
 
@@ -77,7 +81,11 @@ public class SahatnaApiService {
             throw new RuntimeException(
                     "Sahatna API call failed with status " + e.getStatusCode() + ": " + e.getResponseBodyAsString(), e);
         } catch (Exception e) {
-            throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+            if (e.getMessage() != null && e.getMessage().startsWith("Error from Sahatna API")) {
+                throw e; // Rethrow the original exception to preserve the message and body
+            } else {
+                throw new RuntimeException("Unexpected error while calling Sahatna API", e);
+            }
         }
     }
 }

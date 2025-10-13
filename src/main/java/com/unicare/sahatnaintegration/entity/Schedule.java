@@ -52,6 +52,18 @@ public class Schedule implements Persistable<UUID> {
     @Column(name = "CreatedOn")
     private LocalDateTime createdOn;
 
+    @Column(name = "ApiRequestId")
+    private String apiRequestId;
+
+    @Column(name = "ApiTimestamp")
+    private String apiTimestamp;
+
+    @Column(name = "ApiStatus")
+    private String apiStatus;
+
+    @Column(name = "ApiError")
+    private String apiError;
+
     @Transient
     private boolean isNew = true;
 
@@ -72,7 +84,6 @@ public class Schedule implements Persistable<UUID> {
     }
 
     // Convert to Sahatna API JSON
-// Convert to Sahatna API JSON
     public String toJson() {
         try {
             ObjectMapper mapper = new ObjectMapper();
